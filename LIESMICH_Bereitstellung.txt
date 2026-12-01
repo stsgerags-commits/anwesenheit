@@ -1,0 +1,28 @@
+Ausfüllhilfe Anwesenheitslisten – App-Paket (PWA)
+==================================================
+
+Inhalt
+  index.html              die App
+  manifest.webmanifest    Name, Farben, Icons (für die Installation)
+  sw.js                   Offline-Speicher
+  icons/                  App-Icons
+
+1. Bereitstellen
+   Den gesamten Ordner unverändert auf einen Webspace mit HTTPS-Adresse kopieren,
+   z. B. https://<server>/anwesenheit/
+   Ohne HTTPS lässt sich die App nicht installieren und nicht offline nutzen.
+   Der Webspace liefert nur das Programm aus – Buchungslisten und Namen werden
+   ausschließlich auf dem jeweiligen Gerät verarbeitet.
+
+2. Installieren (einmalig, Gerät online)
+   Windows / Mac, Edge oder Chrome:  Adresse öffnen → Installieren-Symbol in der
+                                     Adressleiste bzw. Menü → „App installieren“
+   Mac, Safari:                      Ablage → „Zum Dock hinzufügen“
+   Android, Chrome:                  Menü (⋮) → „App installieren“
+   iPhone / iPad, Safari:            Teilen → „Zum Home-Bildschirm“
+   Danach startet die App über das Icon und funktioniert auch ohne Internet.
+
+3. Neue Version einspielen
+   index.html (bzw. geänderte Dateien) auf dem Webspace ersetzen und in sw.js die
+   Zeile  const VERSION = "ausfuellhilfe-…"  ändern (z. B. neues Datum).
+   Die Geräte übernehmen die neue Version beim nächsten Start mit Internet.
