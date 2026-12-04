@@ -62,6 +62,7 @@
   nav.modi button.aktiv { background:#fff; color:var(--akzent); font-weight:600; border-color:var(--rand); }
   nav.modi + main { padding-top:0; }
   td.status-ok { color:var(--ok); } td.status-warn { color:var(--warn); }
+  td.zaehler { text-align:right; white-space:nowrap; } #bThemen input[type=text] { width:100%; }
   #bSlots input { width:auto; border:1px solid var(--rand); }
   footer { text-align:center; font-size:12px; color:var(--grau); margin-top:24px; }
 </style>
@@ -171,7 +172,7 @@
     <div class="s4 hinweis" style="align-self:end">Gesetzt: gilt für alle Listen und ersetzt das Datum aus den Spaltenüberschriften. Leer: Datum aus den Überschriften (Abschnitt 3).</div>
     <div class="s4"><label>Lehramt <span class="pf">*</span></label><select id="bLehramt"></select></div>
     <div class="s2"><label>Regionalstelle <span class="pf">*</span></label><select id="bRegion"></select></div>
-    <div class="s6 hinweis">Als Ausbildungsveranstaltung wird das Thema aus der Buchungsliste eingetragen. Fachleitung, Modul, Ausbildungsstunden und Ort bleiben leer und werden von den Fachleitungen im PDF ergänzt.</div>
+    <div class="s6 hinweis">Als Ausbildungsveranstaltung wird der Titel aus Abschnitt 4 eingetragen (leer: Thema aus der Buchungsliste). Fachleitung, Modul, Ausbildungsstunden und Ort bleiben leer und werden von den Fachleitungen im PDF ergänzt.</div>
     <div class="s6"><label>Einträge auslassen, die einen dieser Begriffe enthalten (durch Komma getrennt)</label><input type="text" id="bAuslassen" value="Lernzeit"></div>
   </div>
 </section>
@@ -184,15 +185,35 @@
 </section>
 
 <section>
-  <h2><span class="nr">4</span>Vorschau der Anwesenheitslisten <span class="badge" id="bAnzahl">0</span></h2>
-  <div class="tabwrap"><table><thead><tr><th>Datum</th><th>Zeit</th><th>Thema / Ausbildungsveranstaltung</th><th>TN</th><th>Prüfung</th></tr></thead><tbody id="bVorschau"></tbody></table></div>
-  <p class="hinweis">Fachleitung, Modul, Ausbildungsstunden und Ort ergänzen die Fachleitungen im PDF. Sortierung: erst Bemerkung (Lehramt/Jahrgang), dann Nachname; „Bemerkung“ = Lehramtskürzel + Jahrgang (z. B. „GS 26-11“) aus den Spalten „Lehramt“ und „Ausbildungsjahrgang“ der Buchungsliste, falls vorhanden.</p>
+  <h2><span class="nr">4</span>Themen benennen</h2>
+  <p class="hinweis" style="margin-top:0">Je Zeitfenster und Thema aus der Buchungsliste den genauen Titel eintragen. Leeres Feld: das Thema aus der Buchungsliste (z. B. „Thema 1“) wird übernommen. Über 65 Zeichen wird der Titel im Kopf von Seite 2/3 mit „…“ gekürzt, auf Seite 1 steht er vollständig.</p>
+  <div class="tabwrap" style="max-height:none"><table><thead><tr><th style="width:30%">Zeitfenster</th><th style="width:14%">Aus Liste</th><th>Titel für Anwesenheitsliste</th><th style="width:70px">Zeichen</th></tr></thead><tbody id="bThemen"><tr><td colspan="4" class="hinweis">Noch keine Buchungsliste geladen.</td></tr></tbody></table></div>
+  <div class="zeile" style="margin-top:10px"><button id="btnTitelSpeichern" class="klein">Titel speichern</button><button id="btnTitelLaden" class="klein">Titel laden</button><button id="btnTitelLeeren" class="klein">Titel leeren</button><input type="file" id="bTitelDatei" accept=".json" hidden></div>
+  <div id="bThemenMeldung"></div>
+  <details id="tcBox" style="margin-top:12px">
+    <summary><b>Titel aus TaskCards übernehmen</b></summary>
+    <p class="hinweis">TaskCards-Pinnwand im Browser öffnen und vollständig laden lassen → <b>Strg+A</b> (Mac: Cmd+A) → <b>Strg+C</b> → hier mit <b>Strg+V</b> einfügen. Erkannt werden die Spalten Mitte, Nord, Ost, West, Süd, darin „Vormittag“/„Nachmittag“ und je Karte „Thema N“ mit dem Titel in der Zeile darunter.</p>
+    <textarea id="tcText" rows="6" style="width:100%" placeholder="Inhalt der TaskCards-Pinnwand hier einfügen"></textarea>
+    <div class="zeile" style="margin-top:8px">
+      <label for="tcRst">Regionalstelle</label>
+      <select id="tcRst"><option value="">wie in Abschnitt 2</option><option>Mitte</option><option>Nord</option><option>Ost</option><option>West</option><option>Süd</option><option value="*">alle (Titeldateien als ZIP speichern)</option></select>
+      <button id="btnTcUebernehmen" class="klein">Titel übernehmen</button>
+    </div>
+    <div id="tcMeldung"></div>
+  </details>
 </section>
 
 <section>
-  <h2><span class="nr">5</span>PDFs erzeugen</h2>
+  <h2><span class="nr">5</span>Vorschau der Anwesenheitslisten <span class="badge" id="bAnzahl">0</span></h2>
+  <div class="tabwrap"><table><thead><tr><th>Datum</th><th>Zeit</th><th>Thema / Ausbildungsveranstaltung</th><th>TN</th><th>Prüfung</th></tr></thead><tbody id="bVorschau"></tbody></table></div>
+  <div id="bDublettenMeldung"></div>
+  <p class="hinweis">Doppelte Namen innerhalb einer Liste werden in PDF und Excel mit derselben Hintergrundfarbe markiert (je Namenspaar eine Farbe). Sie werden nicht zusammengeführt – bitte prüfen. Fachleitung, Modul, Ausbildungsstunden und Ort ergänzen die Fachleitungen im PDF. Sortierung: erst Bemerkung (Lehramt/Jahrgang), dann Nachname; „Bemerkung“ = Lehramtskürzel + Jahrgang (z. B. „GS 26-11“) aus den Spalten „Lehramt“ und „Ausbildungsjahrgang“ der Buchungsliste, falls vorhanden.</p>
+</section>
+
+<section>
+  <h2><span class="nr">6</span>PDFs erzeugen</h2>
   <div class="zeile"><button class="primaer" id="btnBErzeugen">Alle Anwesenheitslisten als ZIP erzeugen</button><span class="hinweis" id="bFortschritt"></span></div>
-  <div class="zeile" style="margin-top:10px"><button id="btnEinwahl">Teilnehmerübersicht für LAA (Excel) erzeugen</button><span class="hinweis">Eine Datei, ein Blatt „Teilnehmer“: je Veranstaltung ein Block mit Titel, Datum und Zeit; darunter Name, Lehramt (GS/FP …), Regionalstelle, Jahrgang, Thema.</span></div>
+  <div class="zeile" style="margin-top:10px"><button id="btnEinwahl">Teilnehmerübersicht für LAA (Excel) erzeugen</button><span class="hinweis">Eine Datei, ein Blatt „Teilnehmer“: je Veranstaltung ein Block mit Titel, Datum und Zeit; darunter Nachname, Vorname, Lehramt, Jahrgang.</span></div>
   <div id="bErzeugtMeldung"></div>
 </section>
 </div>
@@ -13886,6 +13907,10 @@ async function erzeugePdf(w, personen, listenseiten){
   if(w.namenEintragen){
     personen.forEach((p,i)=>{ const n=i+1;
       text("L_Person_"+n+"_Nachname", trim(p.nachname)); text("L_Person_"+n+"_Vorname", trim(p.vorname)); text("L_Person_"+n+"_Bemerkung", trim(p.bemerkung));
+      if(p.farbe){   // doppelte Namen: gleiche Hintergrundfarbe
+        const c = [0,2,4].map(k=>parseInt(p.farbe.slice(k,k+2),16)/255);
+        ["Nachname","Vorname","Bemerkung"].forEach(s=>{ try{ form.getTextField("L_Person_"+n+"_"+s).acroField.getWidgets().forEach(wd=>wd.getOrCreateAppearanceCharacteristics().setBackgroundColor(c)); }catch(e){} });
+      }
     });
   }
   // Erscheinungsbilder: in JEDEM Feld genau 12 pt (MIN_PT), nie kleiner.
@@ -14044,6 +14069,37 @@ const WOCHENTAGE = ["sonntag","montag","dienstag","mittwoch","donnerstag","freit
 let buchung = null;   // {datei, slots:[{spalte,kopf,datum,beginn,ende,wt}], personen:[{nn,vn,bem,wahl:[]}]}
 let zuordnung = [];   // [{thema,beginn,titel,fl1,fl2,fl3,modul,stunden,ort,lehramt,regionalstelle}]
 let gruppen = [];
+// Titel je Zeitfenster und Thema: Schlüssel = Spaltenüberschrift + „|“ + Thema (normalisiert)
+let titelMap = {};
+try{ titelMap = JSON.parse(localStorage.getItem("anw_titel")||"{}") || {}; }catch(e){ titelMap = {}; }
+function speichereLokal(){ try{ localStorage.setItem("anw_titel", JSON.stringify(titelMap)); }catch(e){} }
+const TITEL_KOPF_MAX = 65;
+// Doppelte Namen: je Namenspaar eine helle Farbe, gleich in PDF und Excel (kein Hellblau – das ist für Titel)
+const DUP_FARBEN = ["FFE699","C6E0B4","F8CBAD","F4B6D2","D9CCEB","FFC7CE","E2D3B8","B4E5DF"];
+const nameKey = p => norm(p.nn!==undefined?p.nn:p.nachname)+"|"+norm(p.vn!==undefined?p.vn:p.vorname);
+let dupFarbe = new Map();   // nameKey -> Farbe
+function ermittleDubletten(){
+  dupFarbe = new Map(); if(!buchung) return;
+  const zaehl = new Map();   // si|thema|name -> Anzahl
+  buchung.personen.forEach(p=>p.wahl.forEach((w,si)=>{ if(!w) return; const k=si+"|"+norm(w)+"|"+nameKey(p); zaehl.set(k,(zaehl.get(k)||0)+1); }));
+  const namen = [...new Set([...zaehl].filter(([k,n])=>n>1).map(([k])=>k.split("|").slice(2).join("|")))].sort();
+  namen.forEach((k,i)=>dupFarbe.set(k, DUP_FARBEN[i % DUP_FARBEN.length]));
+}
+function dublettenInfo(personen){
+  // personen einer Liste -> [{name, anzahl, art}]
+  const m = new Map(); personen.forEach(p=>{ const k=nameKey(p); (m.get(k)||m.set(k,[]).get(k)).push(p); });
+  return [...m.values()].filter(a=>a.length>1).map(a=>{
+    const bem = a.map(p=>trim(p.bemerkung!==undefined?p.bemerkung:p.bem)+"|"+trim(p.rst||""));
+    return {name: trim(a[0].nachname||a[0].nn)+", "+trim(a[0].vorname||a[0].vn), anzahl:a.length, art: new Set(bem).size===1 ? "vermutlich doppelt gebucht" : "namensgleich, Angaben verschieden"};
+  });
+}
+function titelKey(s, thema){ return trim(s.kopf)+"|"+norm(thema); }
+function themaNr(thema){ const m = /thema\s*(?:[VN]\s*)?(\d+)/i.exec(thema||""); return m ? "thema"+m[1] : norm(thema); }   // „Thema 1“, „Thema V 1“, „Thema N1“
+function vmNmKey(s){ if(!s) return ""; const k = String(s.kopf||"");
+  if(/vormittag|\bvm\b/i.test(k)) return "VM"; if(/nachmittag|\bnm\b/i.test(k)) return "NM";
+  return s.beginn ? (s.beginn < "12:00" ? "VM" : "NM") : ""; }
+function gespeicherterTitel(s, thema){ return trim(titelMap[titelKey(s,thema)] || titelMap[vmNmKey(s)+"|"+themaNr(thema)] || ""); }
+function titelFuer(si, thema){ const s = buchung && buchung.slots[si]; const t = s ? gespeicherterTitel(s, thema) : ""; return t || thema; }
 
 // Moduswechsel
 document.querySelectorAll("nav.modi button").forEach(b=>b.addEventListener("click",()=>{
@@ -14134,7 +14190,7 @@ function parseBuchung(zeilen, datei, hinweise){
   hinweise.push("Bemerkung wird gebildet aus: Lehramt = "+(laListe.length ? (laListe.length>1?"Spalten ":"Spalte ")+laListe.map(spName).join(", ") : laSp.length ? "Spalten "+laSp.map(x=>spName(x.spalte)).join(", ") : "– (keine Spalte gefunden)")+"; Jahrgang = "+(idx.bem>=0 ? "Spalte "+spName(idx.bem) : "– (keine Spalte gefunden)")+(idx.extra>=0 ? "; ergänzt um Spalte "+spName(idx.extra) : "")+".");
   if(idx.bem<0) hinweise.push("Keine Spalte für den Ausbildungsjahrgang gefunden – der Jahrgang fehlt in „Bemerkung“. Spaltenüberschriften: "+kopf.map(trim).filter(Boolean).join(" | "));
   else if(personen.length && personen.every(p=>!p.jg)) hinweise.push("Die Spalte "+spName(idx.bem)+" ist bei allen Personen leer.");
-  if(idx.rst<0) hinweise.push("Keine Spalte „Regionalstelle“ in der Buchungsliste – sie fehlt in der Teilnehmerübersicht.");
+  
   if(idx.la<0 && !laSp.length) hinweise.push("Keine Spalte „Lehramt“ (oder „GS“/„FP“) in der Buchungsliste – das Lehramtskürzel fehlt in „Bemerkung“.");
   const ohneBem = personen.filter(p=>!p.bem).length; if(ohneBem && personen.length) hinweise.push(ohneBem+" von "+personen.length+" Personen ohne Lehramt/Jahrgang – „Bemerkung“ bleibt bei ihnen leer.");
   const unbek=[...new Set(personen.map(p=>p.laUnbekannt).filter(Boolean))]; if(unbek.length) hinweise.push("Lehramt nicht erkannt, unverändert übernommen: "+unbek.join(", ")+".");
@@ -14189,16 +14245,19 @@ function baueGruppen(){
     if(aus.some(a=>w.toLowerCase().includes(a))){ s.ausgelassen++; return; }
     s.anzahl++;
     const k = si+"|"+norm(w); if(!map.has(k)) map.set(k,{si, thema:w, personen:[]});
-    map.get(k).personen.push({nachname:p.nn, vorname:p.vn, bemerkung:p.bem});
+    map.get(k).personen.push({nachname:p.nn, vorname:p.vn, bemerkung:p.bem, rst:p.rst});
   }));
+  ermittleDubletten();
   const c = new Intl.Collator("de",{sensitivity:"base", numeric:true});
   gruppen = [...map.values()].sort((a,b)=> (buchung.slots[a.si].datum+buchung.slots[a.si].beginn).localeCompare(buchung.slots[b.si].datum+buchung.slots[b.si].beginn) || a.si-b.si || c.compare(a.thema,b.thema));
   gruppen.forEach(g=>{
     g.personen.sort(vergleichePersonen);
+    g.dubletten = dublettenInfo(g.personen);
+    g.personen.forEach(p=>{ const k=nameKey(p); p.farbe = g.dubletten.length && g.personen.filter(x=>nameKey(x)===k).length>1 ? dupFarbe.get(k) : ""; });
     const s = buchung.slots[g.si];
-    // Ohne Zuordnung: Titel = Thema; Fachleitung, Modul, Stunden, Ort bleiben leer (ergänzen die FL im PDF)
+    // Titel aus Abschnitt „Themen benennen“ (sonst Thema); Fachleitung, Modul, Stunden, Ort bleiben leer (ergänzen die FL im PDF)
     const w = {
-      titel: g.thema, fl1:"", fl2:"", fl3:"",
+      titel: titelFuer(g.si, g.thema), fl1:"", fl2:"", fl3:"",
       lehramt: $("bLehramt").value, regionalstelle: $("bRegion").value,
       modul:"", stunden:"", ort:"",
       datum: s.datum, beginn: s.beginn, ende: s.ende,
@@ -14219,7 +14278,7 @@ function zeichneSlots(){
     const td0 = document.createElement("td"); td0.textContent = s.kopf; tr.appendChild(td0);
     [["date","datum"],["time","beginn"],["time","ende"]].forEach(([typ,k])=>{
       const td=document.createElement("td"); const inp=document.createElement("input"); inp.type=typ; inp.value=s[k]||"";
-      inp.addEventListener("change",()=>{ s[k]=inp.value; s.warnung=""; tr.className=""; baueGruppen(); zeichneVorschau(); aktualisiereSlotMeldung(); }); td.appendChild(inp); tr.appendChild(td);
+      inp.addEventListener("change",()=>{ s[k]=inp.value; s.warnung=""; tr.className=""; baueGruppen(); zeichneThemen(); zeichneVorschau(); aktualisiereSlotMeldung(); }); td.appendChild(inp); tr.appendChild(td);
     });
     const t4=document.createElement("td"); t4.textContent=s.anzahl; tr.appendChild(t4);
     const t5=document.createElement("td"); t5.textContent=s.ausgelassen; tr.appendChild(t5);
@@ -14236,18 +14295,132 @@ function zeichneVorschau(){
   const tb = $("bVorschau"); tb.innerHTML = "";
   gruppen.forEach(g=>{
     const s = buchung.slots[g.si]; const tr = document.createElement("tr");
-    [isoZuDe(s.datum)||"–", (s.beginn||"")+(s.ende?"–"+s.ende:""), g.thema, String(g.personen.length)].forEach(t=>{ const td=document.createElement("td"); td.textContent=t; tr.appendChild(td); });
+    [isoZuDe(s.datum)||"–", (s.beginn||"")+(s.ende?"–"+s.ende:""), g.w.titel, String(g.personen.length)].forEach(t=>{ const td=document.createElement("td"); td.textContent=t; tr.appendChild(td); });
     const st=document.createElement("td"); st.textContent = g.fehlt.length ? "fehlt: "+g.fehlt.join(", ") : "vollständig"; st.className = g.fehlt.length?"status-warn":"status-ok"; tr.appendChild(st);
     if(g.personen.length>MAX_JE_FORMULAR) st.textContent += " · "+Math.ceil(g.personen.length/MAX_JE_FORMULAR)+" Formulare";
+    if(g.dubletten.length){ st.textContent += " · "+g.dubletten.length+" Name(n) doppelt"; st.className="status-warn"; }
     tb.appendChild(tr);
   });
   $("bAnzahl").textContent = gruppen.length;
+  const h = [];
+  gruppen.forEach(g=>g.dubletten.forEach(d=>h.push(g.w.titel+" ("+(buchung.slots[g.si].beginn||"")+"): "+d.name+" – "+d.anzahl+"× ("+d.art+")")));
+  // gleiche Person im selben Zeitfenster in mehreren Themen
+  if(buchung){ buchung.slots.forEach((s,si)=>{ const m=new Map(); const anz=new Map(); gruppen.filter(g=>g.si===si).forEach(g=>{ const ks=new Set(); g.personen.forEach(p=>{ const k=nameKey(p); anz.set(k, trim(p.nachname)+", "+trim(p.vorname)); if(!ks.has(k)){ ks.add(k); m.set(k,(m.get(k)||[]).concat(g.w.titel)); } }); });
+    m.forEach((th,k)=>{ if(th.length>1) h.push("Gleicher Name im Zeitfenster "+(s.beginn||s.kopf)+" in mehreren Themen: "+anz.get(k)+" – "+th.join(" / ")); }); }); }
+  meldung("bDublettenMeldung", h.length?"warn":"", h.length?"Doppelte Namen (in PDF und Excel farbig markiert):":"", h);
 }
 function wendeDatumAn(){
   if(!buchung) return; const d=$("bDatumAlle").value;
   buchung.slots.forEach(s=>{ if(d){ s.datum=d; s.warnung=""; } else { s.datum=s.datumKopf; s.warnung=s.warnungKopf; } });
 }
-function aktualisiere(){ baueGruppen(); zeichneSlots(); zeichneVorschau(); }
+function vmNm(s){ return vmNmKey(s); }
+function zaehle(td, wert){
+  const n = trim(wert).length; td.textContent = n ? String(n) : "–";
+  td.className = "zaehler " + (n > TITEL_KOPF_MAX ? "status-warn" : n ? "status-ok" : "");
+  td.title = n > TITEL_KOPF_MAX ? "Über "+TITEL_KOPF_MAX+" Zeichen: im Kopf von Seite 2/3 gekürzt" : "";
+}
+function aktualisiereThemenMeldung(){
+  const lang = gruppen.filter(g=>gespeicherterTitel(buchung.slots[g.si], g.thema).length > TITEL_KOPF_MAX);
+  const offen = gruppen.filter(g=>!gespeicherterTitel(buchung.slots[g.si], g.thema));
+  const h = [];
+  if(offen.length) h.push(offen.length+" von "+gruppen.length+" Themen ohne Titel – dort wird das Thema aus der Buchungsliste übernommen.");
+  if(lang.length) h.push(lang.length+" Titel über "+TITEL_KOPF_MAX+" Zeichen – im Kopf von Seite 2/3 gekürzt.");
+  meldung("bThemenMeldung", h.length?"warn":"", h.length?"Hinweis:":"", h);
+}
+function zeichneThemen(){
+  const tb = $("bThemen"); tb.innerHTML = "";
+  if(!buchung || !gruppen.length){ tb.innerHTML='<tr><td colspan="4" class="hinweis">Noch keine Buchungsliste geladen.</td></tr>'; $("bThemenMeldung").innerHTML=""; return; }
+  gruppen.forEach(g=>{
+    const s = buchung.slots[g.si]; const key = titelKey(s, g.thema); const tr = document.createElement("tr");
+    const t0 = document.createElement("td"); t0.textContent = (vmNm(s) ? vmNm(s)+" · " : "")+slotTitel(s); tr.appendChild(t0);
+    const t1 = document.createElement("td"); t1.textContent = g.thema; tr.appendChild(t1);
+    const t2 = document.createElement("td"); const inp = document.createElement("input"); inp.type="text"; inp.maxLength=220; inp.placeholder="Titel eingeben"; inp.value = gespeicherterTitel(s, g.thema);
+    const t3 = document.createElement("td"); zaehle(t3, inp.value);
+    inp.addEventListener("input",()=>{ if(trim(inp.value)) titelMap[key]=inp.value; else { delete titelMap[key]; delete titelMap[vmNmKey(s)+"|"+themaNr(g.thema)]; } speichereLokal(); zaehle(t3, inp.value); baueGruppen(); zeichneVorschau(); aktualisiereThemenMeldung(); });
+    t2.appendChild(inp); tr.appendChild(t2); tr.appendChild(t3); tb.appendChild(tr);
+  });
+  aktualisiereThemenMeldung();
+}
+$("btnTitelSpeichern").addEventListener("click",()=>{
+  const eintraege = Object.entries(titelMap).filter(([k,v])=>trim(v));
+  if(!eintraege.length){ meldung("bThemenMeldung","warn","Keine Titel zum Speichern.",[]); return; }
+  const blob = new Blob([JSON.stringify(Object.fromEntries(eintraege), null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url;
+  const tag = buchung ? (buchung.slots.map(s=>s.datum).filter(Boolean).sort()[0]||"") : "";
+  a.download = (tag?tag+"_":"")+"Thementitel.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),10000);
+});
+$("btnTitelLaden").addEventListener("click",()=>$("bTitelDatei").click());
+$("bTitelDatei").addEventListener("change", async e=>{
+  const f = e.target.files[0]; e.target.value=""; if(!f) return;
+  try{ const d = JSON.parse(await f.text()); if(!d || typeof d!=="object" || Array.isArray(d)) throw new Error("kein gültiges Format");
+    let n=0; for(const [k,v] of Object.entries(d)){ if(typeof v==="string" && trim(v)){ titelMap[k]=v; n++; } }
+    speichereLokal(); aktualisiere(); meldung("bThemenMeldung","ok",n+" Titel geladen aus "+f.name+".",[]);
+  }catch(err){ meldung("bThemenMeldung","warn","Titeldatei konnte nicht gelesen werden: "+err.message,[]); }
+});
+$("btnTitelLeeren").addEventListener("click",()=>{
+  if(buchung) gruppen.forEach(g=>{ const s=buchung.slots[g.si]; delete titelMap[titelKey(s, g.thema)]; delete titelMap[vmNmKey(s)+"|"+themaNr(g.thema)]; }); else titelMap = {};
+  speichereLokal(); aktualisiere();
+});
+function aktualisiere(){ baueGruppen(); zeichneSlots(); zeichneThemen(); zeichneVorschau(); }
+// TaskCards-Text (Strg+A/Strg+C von der Pinnwand) -> {RST: {"VM|thema1": Titel, …}}
+const TC_RST = ["Mitte","Nord","Ost","West","Süd"];
+function leseTaskCards(text){
+  const zeilen = String(text||"").replace(/\r/g,"").split("\n").map(s=>s.replace(/\u00a0/g," ").trim()).filter(Boolean);
+  const erg = {}, ohneNr = [], ohneTitel = []; let rst = "", zeit = "";
+  for(let i=0;i<zeilen.length;i++){
+    const z = zeilen[i];
+    if(TC_RST.includes(z)){ rst = z; zeit = ""; erg[rst] = erg[rst] || {}; continue; }
+    if(/^vormittag$/i.test(z)){ zeit = "VM"; continue; }
+    if(/^nachmittag$/i.test(z)){ zeit = "NM"; continue; }
+    const m = /^Thema\s*(\d+)\b\s*[-–:]?\s*(.*)$/i.exec(z);
+    if(m && rst && zeit){
+      let titel = zeilen[i+1] || "";
+      const istName = /@/.test(zeilen[i+2]||"") && /^[A-ZÄÖÜ][a-zäöüß.-]+(\s+[A-ZÄÖÜ][\wäöüßÄÖÜ.-]*){1,3}$/.test(titel) && titel.split(/\s+/).length<=4;
+      if(/^Thema\s*\d+\b/i.test(titel) || TC_RST.includes(titel) || /^(vor|nach)mittag$/i.test(titel) || /@/.test(titel) || istName){ if(istName) ohneTitel.push(rst+" "+zeit+" Thema "+m[1]); titel = ""; } else i++;
+      titel = titel.replace(/\s+/g," ").trim();
+      if(m[2] && /\bnur\b/i.test(m[2]) && !/\bnur\b/i.test(titel)) titel = (titel ? titel+" - " : "") + m[2].trim();
+      if(titel) erg[rst][zeit+"|thema"+m[1]] = titel;
+    } else if(rst && zeit && /^(PDF|Raum|Einwahl|Bitte|http)/i.test(z)===false && /@/.test(z)===false && i>0 && /@/.test(zeilen[i-1]) && /@/.test(zeilen[i+2]||"") && /^[A-ZÄÖÜ].{25,}$/.test(z) && !/^Thema/i.test(zeilen[i-1])){
+      ohneNr.push(rst+" "+zeit+": "+z);
+    }
+  }
+  return {erg, ohneNr, ohneTitel};
+}
+$("btnTcUebernehmen").addEventListener("click", ()=>{ try{ tcUebernehmen(); }catch(err){ meldung("tcMeldung","warn","Fehler beim Übernehmen: "+(err && err.message || err)+". Bitte diese Meldung an den Entwickler weitergeben.",[]); } });
+function tcUebernehmen(){
+  const roh = $("tcText").value;
+  if(!trim(roh)){ meldung("tcMeldung","warn","Das Textfeld ist leer. Bitte den Inhalt der Pinnwand einfügen (Strg+V).",[]); return; }
+  const {erg, ohneNr, ohneTitel} = leseTaskCards(roh);
+  const gefunden = Object.keys(erg).filter(r=>Object.keys(erg[r]).length);
+  if(!gefunden.length){ const zl = roh.split("\n").filter(s=>trim(s)).length;
+    meldung("tcMeldung","warn","Keine Themen erkannt ("+zl+" Zeilen eingefügt). Erwartet werden eigene Zeilen „Ost“ (bzw. Mitte, Nord, West, Süd), „Vormittag“/„Nachmittag“ und „Thema 1“ … Vor Strg+A einmal auf eine freie Stelle der Pinnwand klicken und warten, bis sie vollständig geladen ist.",[]); return; }
+  const wahl = $("tcRst").value || ($("bRegion").value||"");
+  const hinw = ohneNr.length ? ["Möglicherweise Karten ohne „Thema N“ (nicht übernommen): "+ohneNr.join("; ")] : [];
+  if(wahl==="*"){
+    const dateien = {}; const tag = (buchung && buchung.slots.map(s=>s.datum).filter(Boolean).sort()[0]) || $("bDatumAlle").value || "";
+    gefunden.forEach(r=>{ dateien[(tag?tag+"_":"")+"Thementitel_"+r.replace("ü","ue")+".json"] = fflate.strToU8(JSON.stringify(erg[r], null, 2)); });
+    const blob = new Blob([fflate.zipSync(dateien)], {type:"application/zip"}); const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = (tag?tag+"_":"")+"Thementitel_alle_RST.zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),10000);
+    meldung("tcMeldung","ok","Titeldateien gespeichert: "+gefunden.map(r=>r+" ("+Object.keys(erg[r]).length+")").join(", ")+".", hinw); return;
+  }
+  const rst = TC_RST.find(r=>norm(r)===norm(wahl));
+  if(rst) hinw.splice(0, hinw.length, ...(ohneNr.filter(x=>x.startsWith(rst+" ")).length ? ["Möglicherweise Karten ohne „Thema N“ (nicht übernommen): "+ohneNr.filter(x=>x.startsWith(rst+" ")).join("; ")] : []));
+  if(rst && ohneTitel.some(x=>x.startsWith(rst+" "))) hinw.push("Karte ohne Titel (auf der Pinnwand steht direkt ein Name) – bitte von Hand eintragen: "+ohneTitel.filter(x=>x.startsWith(rst+" ")).join("; "));
+  // Hinweis, wenn Titel nicht zur geladenen Buchungsliste passen
+  if(rst && buchung){ const offen = Object.keys(erg[rst]).filter(k=>!gruppen.some(g=>vmNmKey(buchung.slots[g.si])+"|"+themaNr(g.thema)===k));
+    if(offen.length) hinw.push("Ohne passende Buchung in der geladenen Liste (dort nicht gebucht oder Zeitfenster nicht als Vormittag/Nachmittag erkennbar): "+offen.map(k=>k.replace("|thema"," · Thema ")).join(", ")); }
+  if(!rst){ meldung("tcMeldung","warn","Bitte eine Regionalstelle wählen (hier oder in Abschnitt 2).",[]); return; }
+  if(!erg[rst] || !Object.keys(erg[rst]).length){ meldung("tcMeldung","warn","Für "+rst+" wurden keine Themen gefunden. Gefunden: "+gefunden.join(", ")+".",[]); return; }
+  // übernommene Titel ersetzen bisherige Einträge für dieselben Themen
+  Object.keys(titelMap).forEach(k=>{ const [kopf, th] = k.split("|"); const nr = /thema(\d+)/.exec(th||""); if(!nr) return;
+    const s = buchung && buchung.slots.find(x=>trim(x.kopf)===kopf); const vk = s ? vmNmKey(s) : (/^(VM|NM)$/.test(kopf) ? kopf : "");
+    if(vk && erg[rst][vk+"|thema"+nr[1]]) delete titelMap[k]; });
+  Object.assign(titelMap, erg[rst]); speichereLokal(); aktualisiere();
+  const n = Object.keys(erg[rst]).length, vm = Object.keys(erg[rst]).filter(k=>k.startsWith("VM")).length;
+  const liste = Object.entries(erg[rst]).map(([k,v])=>k.replace("|thema"," · Thema ")+": "+v);
+  const ohneListe = !buchung ? " Noch keine Buchungsliste geladen – die Titel sind gespeichert und erscheinen in der Tabelle oben, sobald die Buchungsliste in Abschnitt 1 geladen ist." : " Bitte in der Tabelle oben prüfen.";
+  meldung("tcMeldung","ok",n+" Titel für "+rst+" übernommen ("+vm+" Vormittag, "+(n-vm)+" Nachmittag)."+ohneListe, liste.concat(hinw));
+}
 $("bDatumAlle").addEventListener("change",()=>{ wendeDatumAn(); aktualisiere(); });
 
 // ---------- Laden ----------
@@ -14273,7 +14446,7 @@ function verbindeDrop(dropId, inputId, fn){
 verbindeDrop("bDrop","bDatei",ladeBuchung);
 ["bLehramt","bRegion"].forEach(id=>$(id).addEventListener("change",aktualisiere));
 ["bAuslassen"].forEach(id=>$(id).addEventListener("input",aktualisiere));
-$("btnBLeeren").addEventListener("click",()=>{ $("bDatumAlle").value=""; buchung=null; zuordnung=[]; gruppen=[]; ladeText=[]; $("bMeldung").innerHTML=""; $("bErzeugtMeldung").innerHTML=""; $("bFortschritt").textContent=""; aktualisiere(); });
+$("btnBLeeren").addEventListener("click",()=>{ $("bDatumAlle").value=""; buchung=null; zuordnung=[]; gruppen=[]; ladeText=[]; $("bMeldung").innerHTML=""; $("bThemenMeldung").innerHTML=""; $("bDublettenMeldung").innerHTML=""; $("bErzeugtMeldung").innerHTML=""; $("bFortschritt").textContent=""; aktualisiere(); });
 // ---------- Einwahlübersicht für LAA (eine Excel-Datei, ein Blatt, Filter) ----------
 const WT_KURZ = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 function slotTitel(s){
@@ -14284,25 +14457,29 @@ function slotTitel(s){
 function xmlEsc(t){ return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 const LA_REIHENFOLGE = ["GS","RS","GY","BBS","FP"];
 function formatiereUebersicht(bytes, blattInfos){
-  // Nachbearbeitung: Rahmen, Blocküberschriften fett/hellblau/zentriert, Blatttitel, Querformat auf Seitenbreite
+  // Nachbearbeitung: Rahmen, Blocküberschriften fett/hellblau/zentriert, Blatttitel, Hochformat auf Seitenbreite
   const u = fflate.unzipSync(bytes);
   let st = fflate.strFromU8(u["xl/styles.xml"]);
   st = st.replace(/<fonts count="1">(<font>(.*?)<\/font>)<\/fonts>/, (m,f,inner)=>'<fonts count="3">'+f+'<font><b/>'+inner+'</font><font><b/>'+inner.replace(/<sz val="[\d.]+"\/>/,'<sz val="14"/>')+'</font></fonts>')
-         .replace('<fills count="2">','<fills count="3">').replace('</fills>','<fill><patternFill patternType="solid"><fgColor rgb="FFBDD7EE"/><bgColor indexed="64"/></patternFill></fill></fills>')
-         .replace('<borders count="1">','<borders count="2">').replace('</borders>','<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>')
-         .replace(/<cellXfs count="1">(<xf [^>]*\/>)<\/cellXfs>/, (m,x)=>'<cellXfs count="4">'+x+
+         .replace('<fills count="2">','<fills count="'+(3+DUP_FARBEN.length)+'">').replace('</fills>','<fill><patternFill patternType="solid"><fgColor rgb="FFBDD7EE"/><bgColor indexed="64"/></patternFill></fill>'+DUP_FARBEN.map(f=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+f+'"/><bgColor indexed="64"/></patternFill></fill>').join("")+'</fills>')
+         .replace('<borders count="1">','<borders count="5">').replace('</borders>','<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF2E86C1"/></top><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color auto="1"/></bottom><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="medium"><color rgb="FF2E86C1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>')
+         .replace(/<cellXfs count="1">(<xf [^>]*\/>)<\/cellXfs>/, (m,x)=>'<cellXfs count="'+(6+2*DUP_FARBEN.length)+'">'+x+
             '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'+
-            '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-            '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>');
+            '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+            '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
+            '<xf numFmtId="0" fontId="0" fillId="0" borderId="4" xfId="0" applyBorder="1"/>'+
+            '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>'+
+            DUP_FARBEN.map((f,i)=>'<xf numFmtId="0" fontId="0" fillId="'+(3+i)+'" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="'+(3+i)+'" borderId="4" xfId="0" applyFill="1" applyBorder="1"/>').join("")+'</cellXfs>');
   u["xl/styles.xml"] = fflate.strToU8(st);
   blattInfos.forEach((info, i)=>{
     const pfad = "xl/worksheets/sheet"+(i+1)+".xml";
     let sh = fflate.strFromU8(u[pfad]);
     sh = sh.replace(/<row r="(\d+)"([^>]*)>(.*?)<\/row>/g, (m,nr,attr,inner)=>{
-      const typ = info.typen[+nr-1]; const s = typ==="kopf"?2 : typ==="titel"?3 : 0;   // wie Muster: Blocktitel fett/zentriert, Daten ohne Rahmen
+      const typ = info.typen[+nr-1]; const [art, fm] = (typ||"").split("|"); const fi = fm ? +fm.slice(1) : -1;
+      const s = fi>=0 ? 6+2*fi+(art==="trenn"?1:0) : art==="kopf"?2 : art==="titel"?3 : art==="trenn"?4 : art==="spalten"?5 : art==="daten"?1 : 0;   // wie Muster: Blocktitel fett/zentriert, Daten ohne Rahmen
       return '<row r="'+nr+'"'+attr+'>'+(s? inner.replace(/<c r="([A-Z]+\d+)"/g,'<c r="$1" s="'+s+'"') : inner)+'</row>';
     }).replace('<dimension ','<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ');
-    const druck = '<pageMargins left="0.4" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>';
+    const druck = '<pageMargins left="0.4" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>';
     sh = sh.includes("<ignoredErrors") ? sh.replace("<ignoredErrors", druck+"<ignoredErrors") : sh.replace("</worksheet>", druck+"</worksheet>");
     u[pfad] = fflate.strToU8(sh);
   });
@@ -14321,41 +14498,50 @@ $("btnEinwahl").addEventListener("click",()=>{
   const leerHinten = (a,b)=> (!a)!==(!b) ? (a?-1:1) : c.compare(a||"",b||"");
   const vorhanden = [...new Set(buchung.personen.map(p=>p.la).filter(Boolean))];
   const laSpalten = [...LA_REIHENFOLGE.filter(k=>vorhanden.includes(k)), ...vorhanden.filter(k=>!LA_REIHENFOLGE.includes(k)).sort(c.compare)];
-  const breite = 2 + laSpalten.length + 3;
+  const breite = 4;   // Nachname | Vorname | Lehramt | Jahrgang
   // ein Blatt „Teilnehmer“: je Zeitfenster und Thema ein Block (wie Muster), alle Einwahlen inkl. Lernzeit
   const map = new Map();
   buchung.personen.forEach(p=>p.wahl.forEach((w,si)=>{ if(!w) return; const k=si+"|"+norm(w); if(!map.has(k)) map.set(k,{si, thema:w, personen:[]}); map.get(k).personen.push(p); }));
   const bloecke = [...map.values()].sort((a,b)=>{ const sa=buchung.slots[a.si], sb=buchung.slots[b.si];
     return ((sa.datum||"")+(sa.beginn||"")).localeCompare((sb.datum||"")+(sb.beginn||"")) || a.si-b.si || c.compare(a.thema,b.thema); });
-  const zeilen = [], typen = [], merges = [], falsch = []; let personenGesamt = 0;
+  const zeilen = [], typen = [], merges = [], falsch = []; let personenGesamt = 0, dupGesamt = 0;
   const leer = ()=> Array(breite).fill("");
   bloecke.forEach((b, bi)=>{
     const s = buchung.slots[b.si];
     if(bi>0){ zeilen.push(leer()); typen.push("leer"); }
-    const passend = zuordnung.filter(z=>norm(z.thema)===norm(b.thema));
-    const z = passend.find(x=>x.beginn && x.beginn===s.beginn) || passend.find(x=>!x.beginn);
-    const titel = (z && z.titel) || b.thema;
+    const titel = titelFuer(b.si, b.thema);
     const kopf = leer(); kopf[0] = titel+" · "+slotTitel(s); merges.push({s:{r:zeilen.length,c:0},e:{r:zeilen.length,c:breite-1}});
     zeilen.push(kopf); typen.push("kopf");
-    const nur = (/\bnur\s+(GS|RS|GY|BBS|FP|FöP)\b/i.exec(titel+" "+b.thema)||[])[1];
+    const nur = (/\bnur\s+(?:(?:die\s+)?LAA\s+)?(GS|RS|GY|BBS|FP|FöP)(?![a-zäöüß])/i.exec(titel+" "+b.thema)||[])[1];
     const nurK = nur ? (/^f/i.test(nur) ? "FP" : nur.toUpperCase()) : "";
-    b.personen.slice().sort((x,y)=> leerHinten(x.la,y.la) || leerHinten(x.jg,y.jg) || c.compare(x.nn,y.nn) || c.compare(x.vn,y.vn)).forEach(p=>{
-      zeilen.push([p.nn, p.vn, ...laSpalten.map(k=>p.la===k?k:""), p.rst||"", p.jg||"", b.thema]); typen.push("daten"); personenGesamt++;
+    const laRang = la => { const i = laSpalten.indexOf(la); return i<0 ? 99 : i; };
+    zeilen.push(["Nachname","Vorname","Lehramt","Jahrgang"]); typen.push("spalten");
+    let vorLa = null;
+    ermittleDubletten();
+    const zn = new Map(); b.personen.forEach(p=>zn.set(nameKey(p),(zn.get(nameKey(p))||0)+1));
+    const dupNamen = new Set([...zn].filter(([k,n])=>n>1).map(([k])=>k));
+    if(dupNamen.size) dupGesamt += dupNamen.size;
+    b.personen.slice().sort((x,y)=> (!x.la)-(!y.la) || laRang(x.la)-laRang(y.la) || leerHinten(x.jg,y.jg) || c.compare(x.nn,y.nn) || c.compare(x.vn,y.vn)).forEach(p=>{
+      const wechsel = vorLa!==null && (p.la||"")!==vorLa; vorLa = p.la||"";
+      const fi = dupNamen.has(nameKey(p)) ? DUP_FARBEN.indexOf(dupFarbe.get(nameKey(p))) : -1;
+      zeilen.push([p.nn, p.vn, p.la||"", p.jg||""]); typen.push((wechsel?"trenn":"daten")+(fi>=0?"|f"+fi:"")); personenGesamt++;
       if(nurK && p.la && p.la!==nurK) falsch.push(p.nn+", "+p.vn+" ("+p.la+") in „"+titel+"“");
     });
   });
   const ws = XLSX.utils.aoa_to_sheet(zeilen);
   ws["!merges"] = merges;
-  ws["!cols"] = [{wch:23},{wch:14}, ...laSpalten.map(()=>({wch:9})), {wch:12},{wch:9},{wch:35}];
+  ws["!cols"] = [{wch:30},{wch:24},{wch:11},{wch:12}];
+  // Excel passt verbundene Zellen nicht automatisch an: lange Titel zweizeilig
+  ws["!rows"] = zeilen.map((z,i)=> typen[i]==="kopf" && String(z[0]).length>65 ? {hpt: 32} : null);
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Teilnehmer");
   const bytes = formatiereUebersicht(new Uint8Array(XLSX.write(wb,{type:"array",bookType:"xlsx"})), [{typen}]);
   const tag = buchung.slots.map(s=>s.datum).filter(Boolean).sort()[0] || "Buchung";
   const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
   const a=document.createElement("a"); a.href=url; a.download=tag+"_TN_Seminar.xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),10000);
   const h = ["Ein Blatt „Teilnehmer“, je Veranstaltung ein Block mit Titel, Datum und Zeit"+". Enthält alle Einwahlen, auch „Lernzeit“. Wer die Datei öffnen kann, sieht alle Namen und Einwahlen."];
-  if(!laSpalten.length) h.push("Keine Lehramtsangaben gefunden – die Spalten GS/FP fehlen.");
-  if(buchung.personen.some(p=>!p.rst)) h.push(buchung.personen.filter(p=>!p.rst).length+" Personen ohne Regionalstelle.");
+  if(!laSpalten.length) h.push("Keine Lehramtsangaben gefunden – die Spalte „Lehramt“ bleibt leer.");
   if(falsch.length) h.push("Lehramt passt nicht zum Titel („nur …“): "+falsch.join("; ")+".");
+  if(dupGesamt) h.push(dupGesamt+" doppelte Namen farbig markiert (gleiche Farbe wie im PDF).");
   meldung("bErzeugtMeldung", h.length>1?"warn":"ok", "Teilnehmerübersicht erzeugt: "+bloecke.length+" Veranstaltungen, "+personenGesamt+" Einträge.", h);
 });
 
@@ -14365,7 +14551,7 @@ $("btnBErzeugen").addEventListener("click", async ()=>{
   if(!buchung || !gruppen.length){ meldung("bErzeugtMeldung","warn","Keine Listen zu erzeugen – zuerst eine Buchungsliste laden.",[]); return; }
   const btn=$("btnBErzeugen"); btn.disabled=true;
   const dateien = {}; const namen = new Set(); const hinweise=[];
-  const ueb = [["Datei","Datum","Zeit","Thema / Ausbildungsveranstaltung","Teilnehmende","Fehlende Angaben"]];
+  const ueb = [["Datei","Datum","Zeit","Thema / Ausbildungsveranstaltung","Teilnehmende","Fehlende Angaben / Prüfen"]];
   try{
     let n=0; const gesamt = gruppen.reduce((a,g)=>a+Math.max(1,Math.ceil(g.personen.length/MAX_JE_FORMULAR)),0);
     for(const g of gruppen){
@@ -14376,13 +14562,17 @@ $("btnBErzeugen").addEventListener("click", async ()=>{
         await new Promise(r=>setTimeout(r,0));
         const w = Object.assign({}, g.w, {titel: g.w.titel || g.thema});
         const {bytes, sonderzeichen, probleme, gekuerzt} = await erzeugePdf(w, teile[t], Math.max(1,Math.ceil(teile[t].length/30)));
-        let name = (s.datum||"ohne-Datum")+"_"+(s.beginn?s.beginn.replace(":",""):"0000")+"_Anwesenheitsliste_"+kurzname(w.titel)+(teile.length>1?"_Teil"+(t+1):"");
+        // Dateiname: Datum_Uhrzeit_Thema_1_Titel, z. B. 2026-12-10_1245_Thema_1_Arbeitstechniken-und-Methoden-mit-System
+        const themaTeil = /^thema\d+$/.test(themaNr(g.thema)) ? "Thema_"+themaNr(g.thema).slice(5) : kurzname(g.thema).replace(/-/g,"_");
+        const titelTeil = norm(w.titel)!==norm(g.thema) ? "_"+kurzname(w.titel) : "";
+        let name = (s.datum||"ohne-Datum")+"_"+(s.beginn?s.beginn.replace(":",""):"0000")+"_"+themaTeil+titelTeil+(teile.length>1?"_Teil"+(t+1):"");
         let k=2, basis=name; while(namen.has(name)) name=basis+"_"+(k++); namen.add(name);
         dateien[name+".pdf"] = bytes;
         if(gekuerzt.length) hinweise.push(name+": Anzeige mit „…“ gekürzt (12 pt), Feldwert vollständig – "+beschreibeGekuerzt(gekuerzt)+".");
         if(sonderzeichen) hinweise.push(name+": Sonderzeichen in Ersatzschrift gesetzt.");
+        g.dubletten.forEach(d=>hinweise.push(name+": "+d.name+" "+d.anzahl+"× ("+d.art+") – farbig markiert."));
         if(probleme.length) hinweise.push(name+": nicht darstellbare Zeichen – bitte im PDF prüfen.");
-        ueb.push([name+".pdf", isoZuDe(s.datum), (s.beginn||"")+(s.ende?"–"+s.ende:""), g.thema, teile[t].length, g.fehlt.join(", ")]);
+        ueb.push([name+".pdf", isoZuDe(s.datum), (s.beginn||"")+(s.ende?"–"+s.ende:""), w.titel, teile[t].length, g.fehlt.concat(g.dubletten.map(d=>"doppelt: "+d.name)).join(", ")]);
       }
     }
     ueb.push([]);
